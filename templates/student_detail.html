@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — Detail{% endblock %}
+{% block body %}
+
+<div class="topbar">
+  <a href="/admin" class="topbar-logo">
+    <div class="topbar-icon" style="background:var(--blue-800);">🛡</div>
+    <div>
+      <div class="topbar-name">Admin Panel</div>
+      <div class="topbar-sub">Student Detail</div>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <span class="pill admin">ADMIN</span>
+    <a href="/logout" class="btn-logout">Logout</a>
+  </div>
+</div>
+
+<div class="page">
+  <a href="/admin?tab=students" class="back-btn fade-up">← Back to Students</a>
+
+  <div class="page-header fade-up fade-up-1">
+    <div class="page-title">{{ student.name }}</div>
+    <div class="page-sub">Roll #{{ student.roll }} &middot; {{ reg }}</div>
+  </div>
+
+  <!-- Overall hero -->
+  <div class="overall-hero fade-up fade-up-1">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">Overall Attendance</div>
+        <div class="hero-pct">{{ ov.pct }}<span style="font-size:1.4rem;opacity:.8">%</span></div>
+        <div class="hero-sub">{{ ov.present }} of {{ ov.total }} periods</div>
+      </div>
+      <div>
+        {% if ov.pct >= 75 %}
+          <div class="hero-status">✓ Passing</div>
+        {% else %}
+          <div class="hero-status" style="background:rgba(239,68,68,.3);border-color:rgba(239,68,68,.5);">✗ Below 75%</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-bar"><div class="hero-bar-fill" style="width:{{ ov.pct }}%"></div></div>
+    <div class="hero-meta" style="margin-top:.6rem;">
+      <span><strong>{{ ov.present }}</strong> Present</span>
+      <span><strong>{{ ov.absent }}</strong> Absent</span>
+      <span><strong>{{ ov.holiday }}</strong> Holiday</span>
+    </div>
+  </div>
+
+  <!-- Month cards -->
+  <div class="stat-grid fade-up fade-up-2">
+    {% for m in months %}
+    {% set st = per_month[m] %}
+    {% set cls = 'good' if st.pct>=75 else ('warn' if st.pct>=60 else 'bad') %}
+    <div class="stat-card {{ cls }}" style="cursor:pointer;" onclick="location.href='/admin/student/{{ reg }}?month={{ m }}'">
+      <div class="stat-label">{{ m }}</div>
+      <div class="stat-value {{ 'green' if st.pct>=75 else ('yellow' if st.pct>=60 else 'red') }}">{{ st.pct }}<span style="font-size:1rem;">%</span></div>
+      <div class="stat-detail">{{ st.present }}P &nbsp;·&nbsp; {{ st.absent }}A &nbsp;·&nbsp; {{ st.holiday }}H</div>
+      <div class="stat-bar"><div class="stat-fill" style="width:{{ st.pct }}%;background:{{ '#059669' if st.pct>=75 else ('#d97706' if st.pct>=60 else '#dc2626') }};"></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Status banner -->
+  {% if ov.pct < 75 %}
+  <div class="banner danger fade-up fade-up-2">
+    <span class="banner-icon">🚨</span>
+    <span>Attendance <strong>{{ ov.pct }}%</strong> — below 75% minimum requirement.</span>
+  </div>
+  {% elif ov.pct < 85 %}
+  <div class="banner warn fade-up fade-up-2">
+    <span class="banner-icon">⚠️</span>
+    <span>Attendance <strong>{{ ov.pct }}%</strong> — approaching minimum threshold.</span>
+  </div>
+  {% endif %}
+
+  <!-- Month tabs -->
+  <div class="tabs-scroll fade-up fade-up-3">
+    <div class="tabs">
+      {% for m in months %}
+      {% set st = per_month[m] %}
+      <a href="/admin/student/{{ reg }}?month={{ m }}" class="tab {{ 'active' if month==m }}">
+        {{ m }}<span class="tab-pct">{{ st.pct }}%</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Detail table -->
+  <div class="card fade-up fade-up-4">
+    <div class="card-header">
+      <div>
+        <div class="card-title">{{ month }} — Day by Day</div>
+        <div class="card-sub">{{ mdata.dates|length }} days &middot; {{ ms.present }} present &middot; {{ ms.absent }} absent &middot; {{ ms.pct }}%</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="att-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="hide-mobile">Periods</th>
+            <th>P</th><th>A</th><th class="hide-mobile">H</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for date in mdata.dates %}
+          {% set d = mdata.daily[date] %}
+          {% if d.h>=6 %}{% set sc='holiday' %}{% elif d.p==0 and d.a>0 %}{% set sc='absent' %}{% elif d.a>0 %}{% set sc='partial' %}{% else %}{% set sc='full' %}{% endif %}
+          <tr>
+            <td style="font-family:'DM Mono',monospace;font-size:.78rem;color:var(--gray-600);white-space:nowrap;">{{ date }}</td>
+            <td class="hide-mobile">
+              <div class="dots">
+                {% for i in range(d.p) %}<div class="dot dot-p"></div>{% endfor %}
+                {% for i in range(d.a) %}<div class="dot dot-a"></div>{% endfor %}
+                {% for i in range(d.h) %}<div class="dot dot-h"></div>{% endfor %}
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);font-weight:600;">{{ d.p }}</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--red);font-weight:600;">{{ d.a }}</td>
+            <td class="hide-mobile" style="font-family:'DM Mono',monospace;color:var(--gray-300);">{{ d.h }}</td>
+            <td><span class="badge badge-{{ sc }}">{{ {'full':'Full','partial':'Partial','absent':'Absent','holiday':'Holiday'}[sc] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Present</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Absent</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gray-300)"></div>Holiday</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

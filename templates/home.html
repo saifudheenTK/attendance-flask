@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Login — Attendance Portal{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-box fade-up">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🎓</div>
+      <h1>Attendance Portal</h1>
+    </div>
+
+    <div class="tab-switch">
+      <button class="tab-sw-btn" id="tab-login" onclick="switchTab('login')">Login</button>
+      <button class="tab-sw-btn" id="tab-register" onclick="switchTab('register')">Create Password</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="panel-login">
+      {% if login_error %}<div class="alert alert-error">{{ login_error }}</div>{% endif %}
+      {% if login_success %}<div class="alert alert-success">{{ login_success }}</div>{% endif %}
+      <form method="POST" action="/login">
+        <div class="form-group">
+          <label class="form-label">Register Number</label>
+          <input class="form-input" name="reg_no" placeholder="e.g. 2401012057" value="{{ login_val or '' }}" maxlength="12" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" name="password" placeholder="Enter your password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-blue" style="margin-top:.25rem;">Sign In &rarr;</button>
+      </form>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="panel-register" style="display:none">
+      {% if reg_error %}<div class="alert alert-error">{{ reg_error }}</div>{% endif %}
+      <form method="POST" action="/register">
+        <div class="form-group">
+          <label class="form-label">Register Number</label>
+          <input class="form-input" name="reg_no" placeholder="e.g. 2401012057" value="{{ reg_val or '' }}" maxlength="12" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input class="form-input" type="password" name="password" placeholder="Min 4 characters" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <input class="form-input" type="password" name="confirm_password" placeholder="Re-enter password" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-green" style="margin-top:.25rem;">Create Account &rarr;</button>
+      </form>
+    </div>
+
+    <div style="text-align:center;margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--gray-100);">
+      <button onclick="document.getElementById('adminModal').style.display='flex'"
+        style="background:none;border:none;color:var(--gray-400);font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:color .15s;"
+        onmouseover="this.style.color='var(--blue-600)'" onmouseout="this.style.color='var(--gray-400)'">
+        Admin access &rarr;
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div id="adminModal" style="display:{{ 'flex' if show_admin_modal else 'none' }};" class="modal-overlay"
+  onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Admin Login</span>
+      <a href="#" class="modal-close" onclick="document.getElementById('adminModal').style.display='none';return false;">✕</a>
+    </div>
+    <div class="modal-body">
+      {% if admin_error %}<div class="alert alert-error">{{ admin_error }}</div>{% endif %}
+      <form method="POST" action="/admin/login">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-input" name="username" placeholder="admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" name="password" placeholder="password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-blue" style="margin-top:.25rem;">Login as Admin</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const TAB = '{{ tab or "login" }}';
+function switchTab(t) {
+  document.getElementById('panel-login').style.display    = t==='login'    ? 'block' : 'none';
+  document.getElementById('panel-register').style.display = t==='register' ? 'block' : 'none';
+  ['login','register'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('active', id===t);
+  });
+}
+switchTab(TAB);
+</script>
+{% endblock %}

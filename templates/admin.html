@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block body %}
+
+<div class="topbar">
+  <a href="/admin" class="topbar-logo">
+    <div class="topbar-icon" style="background:var(--blue-800);">🛡</div>
+    <div>
+      <div class="topbar-name">Admin Panel</div>
+      <div class="topbar-sub">Attendance Management</div>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <span class="pill admin">ADMIN</span>
+    <a href="/logout" class="btn-logout">Logout</a>
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="page-header fade-up">
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub">{{ total }} students &middot; {{ months|join(', ') }}</div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="stat-grid fade-up fade-up-1" style="grid-template-columns:repeat(4,1fr);">
+    <div class="stat-card blue">
+      <div class="stat-label">Students</div>
+      <div class="stat-value blue">{{ total }}</div>
+    </div>
+    <div class="stat-card good">
+      <div class="stat-label">Above 75%</div>
+      <div class="stat-value green">{{ above75 }}</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">60–75%</div>
+      <div class="stat-value yellow">{{ mid }}</div>
+    </div>
+    <div class="stat-card bad">
+      <div class="stat-label">Below 60%</div>
+      <div class="stat-value red">{{ below60 }}</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="admin-tabs fade-up fade-up-2">
+    <a href="/admin?tab=students" class="admin-tab {{ 'active' if tab=='students' }}">👥 Students</a>
+    <a href="/admin?tab=upload"   class="admin-tab {{ 'active' if tab=='upload'   }}">📤 Upload</a>
+  </div>
+
+  {% if tab == 'students' %}
+  <div class="fade-up fade-up-3">
+    <form method="GET" action="/admin">
+      <input type="hidden" name="tab" value="students">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" name="q" placeholder="Search by name or register number…" value="{{ search }}" oninput="this.form.submit()">
+      </div>
+    </form>
+
+    <div class="card" style="overflow-x:auto;">
+      <table class="students-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th class="hide-mobile">Reg No</th>
+            {% for m in months %}<th>{{ m }}</th>{% endfor %}
+            <th>Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td style="color:var(--gray-300);font-size:.75rem;">{{ s.roll }}</td>
+            <td class="name-cell">{{ s.name }}</td>
+            <td class="reg-cell hide-mobile">{{ s.reg }}</td>
+            {% for m in months %}
+            {% set p = s.mstats[m] %}
+            <td class="pct-cell {{ 'pct-good' if p>=75 else ('pct-warn' if p>=60 else 'pct-bad') }}">{{ p }}%</td>
+            {% endfor %}
+            <td class="pct-cell {{ 'pct-good' if s.overall>=75 else ('pct-warn' if s.overall>=60 else 'pct-bad') }}">{{ s.overall }}%</td>
+            <td><a href="/admin/student/{{ s.reg }}" class="view-btn">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Upload tab -->
+  <div style="max-width:580px;" class="fade-up fade-up-3">
+    {% if upload_success %}
+    <div class="alert alert-success" style="margin-bottom:1rem;">
+      <strong>Upload successful!</strong><br>
+      <span style="font-size:.8rem;">{{ upload_info }}</span>
+    </div>
+    {% endif %}
+    {% if upload_error %}
+    <div class="alert alert-error" style="margin-bottom:1rem;">{{ upload_error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/admin/upload" enctype="multipart/form-data" id="uploadForm">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📊</div>
+        <div class="upload-title">Upload Attendance Spreadsheet</div>
+        <div class="upload-sub">Any number of month sheets — NOV, DEC, JAN, FEB, MAR…<br>Data updates instantly, no server restart needed.</div>
+        <input type="file" id="fileInput" name="file" accept=".xlsx,.xls" style="display:none" onchange="showFile(this)">
+        <button type="button" class="btn btn-blue" style="width:auto;padding:8px 20px;margin:1rem auto 0;display:inline-block;font-size:.82rem;"
+          onclick="event.stopPropagation();document.getElementById('fileInput').click()">Browse File</button>
+        <div id="fileName" style="margin-top:.65rem;font-size:.8rem;color:var(--blue-600);font-weight:500;"></div>
+      </div>
+      <button type="submit" class="btn btn-blue" id="submitBtn" style="display:none;margin-top:.75rem;">
+        ⬆ Upload &amp; Update
+      </button>
+    </form>
+
+    <div class="info-box" style="margin-top:1rem;">
+      <div class="info-box-title">⚡ What happens on upload</div>
+      <div class="info-row"><span class="info-num">①</span><span>Every sheet is parsed — sheet name becomes the month</span></div>
+      <div class="info-row"><span class="info-num">②</span><span>All 6 periods per day are read per student</span></div>
+      <div class="info-row"><span class="info-num">③</span><span><code>attendance_data.json</code> is overwritten and reloaded instantly</span></div>
+      <div class="info-row"><span class="info-num">④</span><span>New month tabs appear immediately for all users</span></div>
+      <div class="info-row"><span class="info-warn">⚠</span><span>Previous data is <strong>replaced</strong> — include ALL months in the new file</span></div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+function showFile(input) {
+  if (input.files[0]) {
+    document.getElementById('fileName').textContent = '📄 ' + input.files[0].name + ' (' + Math.round(input.files[0].size/1024) + ' KB)';
+    document.getElementById('submitBtn').style.display = 'block';
+  }
+}
+const zone = document.getElementById('uploadZone');
+if (zone) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if (f) { document.getElementById('fileInput').files = e.dataTransfer.files; showFile({files:[f]}); }
+  });
+}
+</script>
+{% endblock %}

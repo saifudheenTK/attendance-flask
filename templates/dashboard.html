@@ -1,0 +1,728 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── DASHBOARD EXTRA STYLES ── */
+.dash-bg {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #f0f6ff 0%, #f8fafc 40%, #ffffff 100%);
+}
+
+/* ── PROFILE BANNER ── */
+.profile-banner {
+  background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-600) 55%, #3b82f6 100%);
+  padding: 1.6rem 1.5rem 3.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.profile-banner::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 220px; height: 220px;
+  background: rgba(255,255,255,.06);
+  border-radius: 50%;
+}
+.profile-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: 30%;
+  width: 160px; height: 160px;
+  background: rgba(255,255,255,.04);
+  border-radius: 50%;
+}
+.banner-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.4rem; position: relative; z-index:1;
+}
+.banner-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.banner-logo-icon {
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,.2);
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.banner-logo-text { font-size: .82rem; font-weight: 600; color: rgba(255,255,255,.9); }
+.banner-logo-sub  { font-size: .65rem; color: rgba(255,255,255,.55); }
+.banner-actions { display: flex; align-items: center; gap: 8px; }
+.banner-pill {
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.25);
+  color: rgba(255,255,255,.9);
+  padding: 4px 11px; border-radius: 20px;
+  font-size: .72rem; font-family: 'DM Mono', monospace; font-weight: 500;
+}
+.banner-logout {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.25);
+  color: rgba(255,255,255,.85);
+  padding: 5px 14px; border-radius: 7px;
+  font-size: .75rem; font-weight: 500;
+  text-decoration: none; transition: all .15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.banner-logout:hover { background: rgba(255,255,255,.25); }
+
+.profile-info { position: relative; z-index: 1; }
+.profile-avatar {
+  width: 48px; height: 48px;
+  background: rgba(255,255,255,.2);
+  border: 2px solid rgba(255,255,255,.4);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: .75rem;
+}
+.profile-name { font-size: 1.35rem; font-weight: 700; color: white; line-height: 1.2; margin-bottom: .2rem; }
+.profile-meta { font-size: .78rem; color: rgba(255,255,255,.65); }
+
+/* ── CARDS OVERLAP ── */
+.cards-overlap {
+  margin-top: -2.2rem;
+  padding: 0 1.1rem;
+  position: relative; z-index: 10;
+  margin-bottom: 1.5rem;
+}
+
+/* ── MAIN CONTENT ── */
+.dash-content { padding: 0 1.1rem 4rem; max-width: 900px; margin: 0 auto; }
+
+/* ── OVERVIEW CARDS ROW ── */
+.overview-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.ov-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.1rem 1rem;
+  box-shadow: 0 4px 24px rgba(59,130,246,.1), 0 1px 4px rgba(0,0,0,.06);
+  border: 1px solid rgba(255,255,255,.8);
+  text-align: center;
+  transition: transform .2s, box-shadow .2s;
+}
+.ov-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,.15); }
+.ov-card-icon { font-size: 1.3rem; margin-bottom: .35rem; }
+.ov-card-val {
+  font-size: 1.5rem; font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  line-height: 1; margin-bottom: .2rem;
+}
+.ov-card-val.green  { color: var(--green); }
+.ov-card-val.red    { color: var(--red); }
+.ov-card-val.gray   { color: var(--gray-400); }
+.ov-card-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-400); }
+
+/* ── SECTION HEADER ── */
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: .9rem; margin-top: 1.6rem;
+}
+.section-title { font-size: .9rem; font-weight: 700; color: var(--gray-700); }
+.section-sub   { font-size: .72rem; color: var(--gray-400); margin-top: 1px; }
+
+/* ── DONUT CHART CARD ── */
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+.chart-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.2rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  border: 1px solid var(--gray-100);
+}
+.chart-card-title { font-size: .78rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1rem; }
+
+/* donut */
+.donut-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: .9rem; }
+.donut-center {
+  position: absolute; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.donut-pct { font-size: 1.5rem; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--gray-800); line-height: 1; }
+.donut-label { font-size: .6rem; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+.donut-legend { display: flex; flex-direction: column; gap: .45rem; }
+.donut-leg-item { display: flex; align-items: center; gap: 8px; font-size: .75rem; }
+.donut-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.donut-leg-label { color: var(--gray-500); flex: 1; }
+.donut-leg-val { font-family: 'DM Mono', monospace; font-weight: 600; color: var(--gray-700); font-size: .73rem; }
+
+/* bar chart */
+.bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 80px; margin-bottom: .5rem; }
+.bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bar-stack { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; height: 72px; gap: 1px; border-radius: 5px 5px 0 0; overflow: hidden; }
+.bar-seg { width: 100%; transition: all 1s ease; border-radius: 0; }
+.bar-seg:first-child { border-radius: 5px 5px 0 0; }
+.bar-label { font-size: .6rem; color: var(--gray-400); font-weight: 500; white-space: nowrap; }
+
+/* ── TREND LINE CHART ── */
+.trend-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.2rem 1.2rem 1rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  border: 1px solid var(--gray-100);
+  margin-bottom: .75rem;
+}
+.trend-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+.trend-card-title  { font-size: .78rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; }
+.trend-svg { width: 100%; overflow: visible; }
+
+/* ── HEATMAP ── */
+.heatmap-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.2rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  border: 1px solid var(--gray-100);
+  margin-bottom: .75rem;
+}
+.heatmap-card-title { font-size: .78rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1rem; }
+.heatmap-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.hmap-day {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .58rem; font-family: 'DM Mono', monospace; font-weight: 500;
+  cursor: default; transition: transform .15s;
+  position: relative;
+}
+.hmap-day:hover { transform: scale(1.15); z-index: 2; }
+.hmap-full    { background: #dcfce7; color: #166534; }
+.hmap-partial { background: #fef9c3; color: #854d0e; }
+.hmap-absent  { background: #fee2e2; color: #991b1b; }
+.hmap-holiday { background: var(--gray-100); color: var(--gray-300); }
+.hmap-legend  { display: flex; gap: 10px; margin-top: .75rem; flex-wrap: wrap; }
+.hmap-leg     { display: flex; align-items: center; gap: 5px; font-size: .68rem; color: var(--gray-400); }
+.hmap-leg-sq  { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ── DETAIL TABLE ── */
+.detail-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  border: 1px solid var(--gray-100);
+  overflow: hidden;
+  margin-bottom: .75rem;
+}
+.detail-header {
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--gray-100);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem;
+}
+.detail-title { font-size: .88rem; font-weight: 600; color: var(--gray-700); }
+.detail-sub   { font-size: .72rem; color: var(--gray-400); }
+
+/* month pill selector */
+.month-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+.month-pill {
+  padding: 4px 11px; border-radius: 20px;
+  font-size: .72rem; font-weight: 500;
+  text-decoration: none; transition: all .15s;
+  border: 1px solid var(--gray-200);
+  color: var(--gray-500); background: var(--gray-50);
+  white-space: nowrap;
+}
+.month-pill:hover { border-color: var(--blue-300); color: var(--blue-600); }
+.month-pill.active { background: var(--blue-600); border-color: var(--blue-600); color: white; }
+
+/* ── BANNER ── */
+.status-banner {
+  border-radius: 12px; padding: .8rem 1rem;
+  display: flex; align-items: center; gap: 10px;
+  font-size: .82rem; font-weight: 500; margin-bottom: 1rem;
+  border: 1px solid;
+}
+.status-banner.good   { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.status-banner.warn   { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.status-banner.danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+@media (max-width: 640px) {
+  .profile-banner { padding: 1.2rem 1rem 3rem; }
+  .cards-overlap  { padding: 0 .75rem; margin-top: -2rem; }
+  .dash-content   { padding: 0 .75rem 3rem; }
+  .overview-row   { grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .ov-card        { padding: .85rem .6rem; }
+  .ov-card-val    { font-size: 1.25rem; }
+  .chart-row      { grid-template-columns: 1fr; }
+  .hmap-day       { width: 24px; height: 24px; font-size: .52rem; border-radius: 5px; }
+}
+@media (max-width: 380px) {
+  .overview-row { gap: .4rem; }
+  .ov-card-val  { font-size: 1.1rem; }
+  .hmap-day     { width: 20px; height: 20px; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-bg">
+
+<!-- ── PROFILE BANNER ── -->
+<div class="profile-banner">
+  <div class="banner-topbar">
+    <a href="/dashboard" class="banner-logo">
+      <div class="banner-logo-icon">🎓</div>
+      <div>
+        <div class="banner-logo-text">Attendance Portal</div>
+        <div class="banner-logo-sub">CS Department</div>
+      </div>
+    </a>
+    <div class="banner-actions">
+      <span class="banner-pill">{{ reg }}</span>
+      <a href="/logout" class="banner-logout">Logout</a>
+    </div>
+  </div>
+  <div class="profile-info">
+    <div class="profile-avatar">👤</div>
+    <div class="profile-name">{{ student.name }}</div>
+    <div class="profile-meta">Roll #{{ student.roll }} &nbsp;·&nbsp; Academic Year 2024–25</div>
+  </div>
+</div>
+
+<!-- ── OVERLAP STAT CARDS ── -->
+<div class="cards-overlap">
+  <div class="overview-row">
+    <div class="ov-card">
+      <div class="ov-card-icon">✅</div>
+      <div class="ov-card-val green">{{ all_stats.present }}</div>
+      <div class="ov-card-label">Present</div>
+    </div>
+    <div class="ov-card">
+      <div class="ov-card-icon">❌</div>
+      <div class="ov-card-val red">{{ all_stats.absent }}</div>
+      <div class="ov-card-label">Absent</div>
+    </div>
+    <div class="ov-card">
+      <div class="ov-card-icon">🏖</div>
+      <div class="ov-card-val gray">{{ all_stats.holiday }}</div>
+      <div class="ov-card-label">Holiday</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN CONTENT ── -->
+<div class="dash-content">
+
+  <!-- Status banner -->
+  {% if all_stats.pct < 75 %}
+  <div class="status-banner danger">
+    <span style="font-size:1.1rem;">🚨</span>
+    <span>Overall attendance is <strong>{{ all_stats.pct }}%</strong> — below the 75% minimum. Contact your advisor immediately.</span>
+  </div>
+  {% elif all_stats.pct < 85 %}
+  <div class="status-banner warn">
+    <span style="font-size:1.1rem;">⚠️</span>
+    <span>Attendance is <strong>{{ all_stats.pct }}%</strong>. You're close to the limit — try not to miss more classes.</span>
+  </div>
+  {% else %}
+  <div class="status-banner good">
+    <span style="font-size:1.1rem;">✅</span>
+    <span>Attendance is <strong>{{ all_stats.pct }}%</strong> — great standing! Keep it up.</span>
+  </div>
+  {% endif %}
+
+  <!-- ── CHARTS ROW ── -->
+  <div class="section-head">
+    <div>
+      <div class="section-title">Attendance Overview</div>
+      <div class="section-sub">All months combined</div>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <!-- DONUT CHART -->
+    <div class="chart-card">
+      <div class="chart-card-title">Overall Breakdown</div>
+      <div class="donut-wrap">
+        <svg id="donutSvg" width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" stroke-width="14"/>
+          <circle id="donut-holiday" cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" stroke-width="14"
+            stroke-dasharray="0 276.46" stroke-dashoffset="0"
+            transform="rotate(-90 60 60)" style="transition:stroke-dasharray 1.2s ease;"/>
+          <circle id="donut-absent" cx="60" cy="60" r="44" fill="none" stroke="#fca5a5" stroke-width="14"
+            stroke-dasharray="0 276.46" stroke-dashoffset="0"
+            transform="rotate(-90 60 60)" style="transition:stroke-dasharray 1.4s ease .1s;"/>
+          <circle id="donut-present" cx="60" cy="60" r="44" fill="none" stroke="#34d399" stroke-width="14"
+            stroke-dasharray="0 276.46" stroke-dashoffset="0"
+            transform="rotate(-90 60 60)" style="transition:stroke-dasharray 1.6s ease .2s;"/>
+        </svg>
+        <div class="donut-center">
+          <div class="donut-pct" id="donutPct">0%</div>
+          <div class="donut-label">Attend.</div>
+        </div>
+      </div>
+      <div class="donut-legend">
+        <div class="donut-leg-item">
+          <div class="donut-leg-dot" style="background:#34d399"></div>
+          <span class="donut-leg-label">Present</span>
+          <span class="donut-leg-val">{{ all_stats.present }}</span>
+        </div>
+        <div class="donut-leg-item">
+          <div class="donut-leg-dot" style="background:#fca5a5"></div>
+          <span class="donut-leg-label">Absent</span>
+          <span class="donut-leg-val">{{ all_stats.absent }}</span>
+        </div>
+        <div class="donut-leg-item">
+          <div class="donut-leg-dot" style="background:#e2e8f0"></div>
+          <span class="donut-leg-label">Holiday</span>
+          <span class="donut-leg-val">{{ all_stats.holiday }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAR CHART — per month -->
+    <div class="chart-card">
+      <div class="chart-card-title">Month-wise %</div>
+      <div class="bar-chart" id="barChart">
+        {% for m in months %}
+        {% set st = per_month[m] %}
+        <div class="bar-group">
+          <div class="bar-stack" id="bar-{{ m }}"
+            data-p="{{ st.present }}" data-a="{{ st.absent }}" data-h="{{ st.holiday }}"
+            data-pct="{{ st.pct }}"
+            style="cursor:pointer;" onclick="location.href='/dashboard?month={{ m }}'">
+          </div>
+          <div class="bar-label">{{ m }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <!-- bar legend -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:.3rem;">
+        <div style="display:flex;align-items:center;gap:5px;font-size:.65rem;color:var(--gray-400);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#34d399;"></div>Present
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:.65rem;color:var(--gray-400);">
+          <div style="width:8px;height:8px;border-radius:2px;background:#fca5a5;"></div>Absent
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TREND LINE CHART ── -->
+  <div class="trend-card">
+    <div class="trend-card-header">
+      <div class="trend-card-title">Attendance Trend — {{ month }}</div>
+      <div style="font-size:.72rem;color:var(--gray-400);">Daily present periods</div>
+    </div>
+    <svg id="trendSvg" class="trend-svg" height="90"></svg>
+    <div style="display:flex;justify-content:space-between;font-size:.62rem;color:var(--gray-300);margin-top:.3rem;padding:0 4px;" id="trendXLabels"></div>
+  </div>
+
+  <!-- ── HEATMAP ── -->
+  <div class="heatmap-card">
+    <div class="heatmap-card-title">{{ month }} Attendance Heatmap</div>
+    <div class="heatmap-grid" id="heatmapGrid"></div>
+    <div class="hmap-legend">
+      <div class="hmap-leg"><div class="hmap-leg-sq" style="background:#dcfce7;"></div>Full</div>
+      <div class="hmap-leg"><div class="hmap-leg-sq" style="background:#fef9c3;"></div>Partial</div>
+      <div class="hmap-leg"><div class="hmap-leg-sq" style="background:#fee2e2;"></div>Absent</div>
+      <div class="hmap-leg"><div class="hmap-leg-sq" style="background:var(--gray-100);"></div>Holiday</div>
+    </div>
+  </div>
+
+  <!-- ── MONTH DETAIL TABLE ── -->
+  <div class="detail-card">
+    <div class="detail-header">
+      <div>
+        <div class="detail-title">{{ month }} — Day by Day</div>
+        <div class="detail-sub">{{ mdata.dates|length }} days &middot; {{ month_stats.present }}P &middot; {{ month_stats.absent }}A &middot; {{ month_stats.pct }}%</div>
+      </div>
+      <div class="month-pills">
+        {% for m in months %}
+        <a href="/dashboard?month={{ m }}" class="month-pill {{ 'active' if month==m }}">{{ m }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="att-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="hide-mobile">Periods</th>
+            <th>Present</th>
+            <th>Absent</th>
+            <th class="hide-mobile">Holiday</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for date in mdata.dates %}
+          {% set d = mdata.daily[date] %}
+          {% if d.h >= 6 %}{% set sc='holiday' %}
+          {% elif d.p==0 and d.a>0 %}{% set sc='absent' %}
+          {% elif d.a>0 %}{% set sc='partial' %}
+          {% else %}{% set sc='full' %}{% endif %}
+          <tr>
+            <td style="font-family:'DM Mono',monospace;font-size:.78rem;color:var(--gray-600);white-space:nowrap;">{{ date }}</td>
+            <td class="hide-mobile">
+              <div class="dots">
+                {% for i in range(d.p) %}<div class="dot dot-p"></div>{% endfor %}
+                {% for i in range(d.a) %}<div class="dot dot-a"></div>{% endfor %}
+                {% for i in range(d.h) %}<div class="dot dot-h"></div>{% endfor %}
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;color:var(--green);font-weight:600;">{{ d.p }}</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--red);font-weight:600;">{{ d.a }}</td>
+            <td class="hide-mobile" style="font-family:'DM Mono',monospace;color:var(--gray-300);">{{ d.h }}</td>
+            <td><span class="badge badge-{{ sc }}">{{ {'full':'Full','partial':'Partial','absent':'Absent','holiday':'Holiday'}[sc] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Present</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Absent</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gray-300)"></div>Holiday</div>
+    </div>
+  </div>
+
+</div><!-- /dash-content -->
+</div><!-- /dash-bg -->
+
+<script>
+// ── DATA FROM FLASK ──────────────────────────────────────────────────────
+const PRESENT  = {{ all_stats.present }};
+const ABSENT   = {{ all_stats.absent }};
+const HOLIDAY  = {{ all_stats.holiday }};
+const TOTAL    = {{ all_stats.total }};
+const OVERALL  = {{ all_stats.pct }};
+
+const MONTH_DATA = {
+  {% for m in months %}
+  {% set st = per_month[m] %}
+  "{{ m }}": { p: {{ st.present }}, a: {{ st.absent }}, h: {{ st.holiday }}, pct: {{ st.pct }} },
+  {% endfor %}
+};
+
+const CURRENT_MONTH = "{{ month }}";
+const DAILY_DATA = [
+  {% for date in mdata.dates %}
+  {% set d = mdata.daily[date] %}
+  { date: "{{ date }}", p: {{ d.p }}, a: {{ d.a }}, h: {{ d.h }} },
+  {% endfor %}
+];
+
+// ── DONUT CHART ──────────────────────────────────────────────────────────
+(function() {
+  const circ = 2 * Math.PI * 44;  // 276.46
+  const pPct = TOTAL > 0 ? PRESENT / (PRESENT + ABSENT + HOLIDAY) : 0;
+  const aPct = TOTAL > 0 ? ABSENT  / (PRESENT + ABSENT + HOLIDAY) : 0;
+  const hPct = TOTAL > 0 ? HOLIDAY / (PRESENT + ABSENT + HOLIDAY) : 0;
+
+  // We animate after a short delay
+  setTimeout(() => {
+    // Present arc (drawn first, starts at top)
+    const pArc = pPct * circ;
+    const aArc = aPct * circ;
+    const hArc = hPct * circ;
+
+    // Holiday (bottom layer — full remaining)
+    const elH = document.getElementById('donut-holiday');
+    elH.style.strokeDasharray = `${hArc} ${circ - hArc}`;
+
+    // Absent (on top of holiday)
+    const elA = document.getElementById('donut-absent');
+    elA.style.strokeDasharray = `${pArc + aArc} ${circ - pArc - aArc}`;
+
+    // Present (top arc)
+    const elP = document.getElementById('donut-present');
+    elP.style.strokeDasharray = `${pArc} ${circ - pArc}`;
+
+    // Animate pct counter
+    const el = document.getElementById('donutPct');
+    let cur = 0;
+    const target = OVERALL;
+    const step = Math.max(1, Math.floor(target / 40));
+    const timer = setInterval(() => {
+      cur = Math.min(cur + step, target);
+      el.textContent = cur + '%';
+      if (cur >= target) clearInterval(timer);
+    }, 30);
+  }, 200);
+})();
+
+// ── BAR CHART ────────────────────────────────────────────────────────────
+(function() {
+  const months = Object.keys(MONTH_DATA);
+  if (!months.length) return;
+  const maxPeriods = Math.max(...months.map(m => MONTH_DATA[m].p + MONTH_DATA[m].a));
+  if (maxPeriods === 0) return;
+
+  months.forEach(m => {
+    const bar = document.getElementById('bar-' + m);
+    if (!bar) return;
+    const d = MONTH_DATA[m];
+    const total = d.p + d.a;
+    if (total === 0) return;
+
+    const pH = (d.p / maxPeriods) * 72;
+    const aH = (d.a / maxPeriods) * 72;
+
+    // Build segments
+    const absent = document.createElement('div');
+    absent.className = 'bar-seg';
+    absent.style.cssText = `height:0px;background:#fca5a5;transition:height 1s ease ${0.1}s;`;
+    bar.appendChild(absent);
+
+    const present = document.createElement('div');
+    present.className = 'bar-seg';
+    present.style.cssText = `height:0px;background:#34d399;transition:height 1s ease ${0.05}s;`;
+    bar.appendChild(present);
+
+    // Tooltip
+    bar.title = `${m}: ${d.pct}% (${d.p}P / ${d.a}A)`;
+
+    // Highlight current month
+    if (m === CURRENT_MONTH) {
+      bar.style.outline = '2px solid var(--blue-500)';
+      bar.style.outlineOffset = '2px';
+      bar.style.borderRadius = '5px 5px 0 0';
+    }
+
+    setTimeout(() => {
+      absent.style.height  = aH + 'px';
+      present.style.height = pH + 'px';
+    }, 300);
+  });
+})();
+
+// ── TREND LINE CHART ─────────────────────────────────────────────────────
+(function() {
+  const svg = document.getElementById('trendSvg');
+  if (!DAILY_DATA.length) return;
+
+  const W = svg.parentElement.offsetWidth - 24;
+  const H = 90;
+  svg.setAttribute('width', W);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const pad = { t: 10, r: 10, b: 8, l: 20 };
+  const iW = W - pad.l - pad.r;
+  const iH = H - pad.t - pad.b;
+
+  const maxP = 6;
+  const n = DAILY_DATA.length;
+  if (n < 2) return;
+
+  const xStep = iW / (n - 1);
+
+  // Grid lines
+  [0, 2, 4, 6].forEach(v => {
+    const y = pad.t + iH - (v / maxP) * iH;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', pad.l); line.setAttribute('x2', pad.l + iW);
+    line.setAttribute('y1', y);     line.setAttribute('y2', y);
+    line.setAttribute('stroke', '#f1f5f9'); line.setAttribute('stroke-width', '1');
+    svg.appendChild(line);
+    if (v > 0) {
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', pad.l - 4); t.setAttribute('y', y + 3);
+      t.setAttribute('text-anchor', 'end');
+      t.setAttribute('font-size', '8'); t.setAttribute('fill', '#cbd5e1');
+      t.textContent = v;
+      svg.appendChild(t);
+    }
+  });
+
+  // Build points
+  const pts = DAILY_DATA.map((d, i) => ({
+    x: pad.l + i * xStep,
+    y: pad.t + iH - (d.p / maxP) * iH,
+    p: d.p, a: d.a, date: d.date
+  }));
+
+  // Area fill (gradient)
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+  grad.setAttribute('id', 'trendGrad'); grad.setAttribute('x1','0'); grad.setAttribute('y1','0'); grad.setAttribute('x2','0'); grad.setAttribute('y2','1');
+  grad.innerHTML = '<stop offset="0%" stop-color="#3b82f6" stop-opacity="0.18"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"/>';
+  defs.appendChild(grad); svg.appendChild(defs);
+
+  const areaD = `M${pts[0].x},${pad.t + iH} ` + pts.map(p => `L${p.x},${p.y}`).join(' ') + ` L${pts[pts.length-1].x},${pad.t + iH} Z`;
+  const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  area.setAttribute('d', areaD);
+  area.setAttribute('fill', 'url(#trendGrad)');
+  svg.appendChild(area);
+
+  // Line
+  const pathD = pts.map((p,i) => (i===0?'M':'L') + p.x + ',' + p.y).join(' ');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', pathD);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', '#3b82f6');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  // Animate
+  const len = path.getTotalLength ? path.getTotalLength() : 1000;
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len;
+  path.style.transition = 'stroke-dashoffset 1.5s ease';
+  svg.appendChild(path);
+
+  // Dots
+  pts.forEach((p, i) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', '3');
+    c.setAttribute('fill', p.a > 0 ? '#fca5a5' : '#3b82f6');
+    c.setAttribute('stroke', 'white'); c.setAttribute('stroke-width', '1.5');
+    c.style.opacity = '0';
+    c.style.transition = `opacity .3s ease ${.8 + i*.03}s`;
+    svg.appendChild(c);
+    setTimeout(() => { c.style.opacity = '1'; }, 100);
+  });
+
+  setTimeout(() => { path.style.strokeDashoffset = '0'; }, 300);
+
+  // X labels (show first, middle, last)
+  const labWrap = document.getElementById('trendXLabels');
+  if (labWrap && n > 0) {
+    const idxs = [0, Math.floor(n/2), n-1].filter((v,i,a) => a.indexOf(v)===i);
+    labWrap.innerHTML = '';
+    // position absolutely
+    labWrap.style.position = 'relative'; labWrap.style.height = '12px';
+    idxs.forEach(idx => {
+      const span = document.createElement('span');
+      span.textContent = DAILY_DATA[idx].date.substring(0,5);
+      span.style.cssText = `position:absolute;left:${((idx/(n-1))*100).toFixed(1)}%;transform:translateX(-50%);`;
+      labWrap.appendChild(span);
+    });
+  }
+})();
+
+// ── HEATMAP ──────────────────────────────────────────────────────────────
+(function() {
+  const grid = document.getElementById('heatmapGrid');
+  if (!grid || !DAILY_DATA.length) return;
+
+  DAILY_DATA.forEach((d, i) => {
+    let cls, label;
+    if (d.h >= 6)            { cls = 'hmap-holiday'; label = '—'; }
+    else if (d.p===0 && d.a>0) { cls = 'hmap-absent';  label = '0'; }
+    else if (d.a > 0)        { cls = 'hmap-partial'; label = d.p; }
+    else                     { cls = 'hmap-full';    label = d.p; }
+
+    const el = document.createElement('div');
+    el.className = 'hmap-day ' + cls;
+    el.textContent = label;
+    el.title = `${d.date}: ${d.p}P / ${d.a}A / ${d.h}H`;
+    el.style.opacity = '0';
+    el.style.transform = 'scale(.5)';
+    el.style.transition = `opacity .3s ease ${i*.025}s, transform .3s ease ${i*.025}s`;
+    grid.appendChild(el);
+    setTimeout(() => { el.style.opacity='1'; el.style.transform='scale(1)'; }, 80);
+  });
+})();
+</script>
+{% endblock %}
